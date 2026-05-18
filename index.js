@@ -133,42 +133,474 @@ const HTML = /* html */`<!DOCTYPE html>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #111; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
-  .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; max-width: 640px; width: 100%; overflow: hidden; }
-  .top-strip { height: 3px; background: linear-gradient(90deg, #0fa, #0af); }
-  .card-body { padding: 2rem; }
-  h1 { font-size: 1rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #555; margin-bottom: .25rem; }
-  h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: .75rem; }
-  .meta { font-family: monospace; font-size: .8rem; color: #888; margin-bottom: 1.5rem; }
-  .changed { background: #f9f9f9; border: 1px solid #eee; border-radius: 6px; padding: .75rem 1rem; margin-bottom: 1.5rem; }
-  .changed li { font-family: monospace; font-size: .8rem; color: #444; line-height: 1.7; list-style: disc; margin-left: 1rem; }
-  .progress { font-size: .8rem; color: #888; margin-bottom: .5rem; }
-  .progress-bar { height: 3px; background: #eee; border-radius: 2px; margin-bottom: 1.5rem; }
-  .progress-fill { height: 100%; background: #0af; border-radius: 2px; transition: width .3s; }
-  .item-label { font-weight: 700; font-size: 1rem; margin-bottom: .4rem; }
-  .item-desc { color: #444; font-size: .9rem; line-height: 1.5; margin-bottom: 1.75rem; }
-  .btn-row { display: flex; gap: .75rem; flex-wrap: wrap; }
-  .btn { padding: .6rem 1.25rem; border-radius: 6px; font-size: .9rem; font-weight: 600; cursor: pointer; border: none; transition: opacity .15s; }
-  .btn:hover { opacity: .85; }
-  .btn-pass { background: #22c55e; color: #fff; }
-  .btn-issue { background: #f59e0b; color: #fff; }
-  .btn-primary { background: #111; color: #fff; }
-  .btn-secondary { background: #eee; color: #111; }
-  .btn-copy { background: #6366f1; color: #fff; font-family: monospace; font-size: .85rem; }
-  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .4rem; color: #555; }
-  select, textarea { width: 100%; padding: .55rem .75rem; border: 1px solid #ddd; border-radius: 6px; font-size: .9rem; font-family: inherit; margin-bottom: 1rem; }
-  textarea { resize: vertical; min-height: 80px; }
-  .finding-list { margin-bottom: 1.5rem; }
-  .finding-item { background: #f9f9f9; border: 1px solid #eee; border-radius: 6px; padding: .65rem .9rem; margin-bottom: .5rem; font-size: .85rem; }
-  .finding-cat { font-weight: 700; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: #888; margin-bottom: .1rem; }
-  .finding-ref { font-family: monospace; font-size: .75rem; color: #aaa; }
-  .command-box { background: #111; color: #0fa; font-family: monospace; font-size: .9rem; padding: .75rem 1rem; border-radius: 6px; margin: 1rem 0; word-break: break-all; }
-  .empty-state { text-align: center; padding: 2.5rem 1rem; color: #888; }
-  .tag { display: inline-block; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: .15rem .5rem; border-radius: 4px; margin-right: .35rem; }
-  .tag-bug { background: #fee2e2; color: #b91c1c; }
-  .tag-visual { background: #fef3c7; color: #92400e; }
-  .tag-suggestion { background: #e0e7ff; color: #3730a3; }
-  .tag-other { background: #f3f4f6; color: #374151; }
+
+  :root {
+    --bg:       #0e1117;
+    --surface:  #161b24;
+    --surface2: #1c2333;
+    --border:   #2a3042;
+    --border2:  #333d52;
+    --text:     #e2e8f0;
+    --text-dim: #8892a4;
+    --text-faint: #4a5568;
+    --accent:   #2dd4bf;
+    --accent2:  #38bdf8;
+    --pass:     #22c55e;
+    --issue:    #f59e0b;
+    --radius:   5px;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-width: 580px;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .top-strip {
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
+  }
+
+  .card-body {
+    padding: 1.75rem 1.75rem 1.75rem;
+  }
+
+  /* View transition wrapper */
+  .view-wrap {
+    animation: fadeIn 0.15s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typography */
+  .eyebrow {
+    font-family: ui-monospace, 'Cascadia Code', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.4rem;
+  }
+
+  .eyebrow .counter {
+    color: var(--text-faint);
+    margin-left: 0.4rem;
+  }
+
+  h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.01em;
+  }
+
+  .meta {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 1.25rem;
+  }
+
+  /* Changed files block */
+  .changed {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .changed-label {
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.45rem;
+  }
+
+  .changed li {
+    font-family: ui-monospace, monospace;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    line-height: 1.75;
+    list-style: none;
+    padding-left: 0;
+  }
+
+  .changed li::before {
+    content: '+ ';
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .item-count {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 1.25rem;
+  }
+
+  /* Progress bar */
+  .progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.45rem;
+  }
+
+  .progress-label {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .progress-fraction {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
+    border-radius: 2px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Item */
+  .item-label {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text);
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.01em;
+  }
+
+  .item-desc {
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b1a1d;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border-color: var(--border2);
+  }
+  .btn-secondary:hover {
+    border-color: var(--text-dim);
+    color: var(--text);
+  }
+
+  .btn-pass {
+    background: transparent;
+    color: var(--pass);
+    border-color: #166534;
+  }
+  .btn-pass:hover {
+    background: #052e16;
+    border-color: var(--pass);
+  }
+
+  .btn-issue {
+    background: transparent;
+    color: var(--issue);
+    border-color: #78350f;
+  }
+  .btn-issue:hover {
+    background: #1c1002;
+    border-color: var(--issue);
+  }
+
+  /* Form fields */
+  .field-label {
+    display: block;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 0.4rem;
+  }
+
+  select, textarea {
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--text);
+    margin-bottom: 1rem;
+    outline: none;
+    transition: border-color 0.12s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+
+  textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  select option {
+    background: var(--surface2);
+  }
+
+  /* Findings list */
+  .finding-list {
+    margin-bottom: 1.25rem;
+  }
+
+  .finding-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.6rem 0.85rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .finding-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .finding-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin-bottom: 0.3rem;
+  }
+
+  .finding-ref {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    font-family: ui-monospace, monospace;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.15rem 0.45rem;
+    border-radius: 3px;
+    line-height: 1.5;
+  }
+
+  .tag-bug        { background: #3b0a0a; color: #f87171; border: 1px solid #5a1a1a; }
+  .tag-visual     { background: #2d1a00; color: #fbbf24; border: 1px solid #5a3800; }
+  .tag-suggestion { background: #0f0b2e; color: #818cf8; border: 1px solid #1e1b4b; }
+  .tag-other      { background: #1a1f2e; color: #94a3b8; border: 1px solid #2d3748; }
+
+  /* Terminal command box */
+  .cmd-wrap {
+    background: #080c10;
+    border: 1px solid #1a2236;
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+    margin: 0.9rem 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .cmd-text {
+    font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 13px;
+    color: #4ade80;
+    text-shadow: 0 0 10px rgba(74, 222, 128, 0.45), 0 0 24px rgba(74, 222, 128, 0.18);
+    letter-spacing: 0.02em;
+    word-break: break-all;
+  }
+
+  .cmd-prompt {
+    color: #16a34a;
+    text-shadow: none;
+    margin-right: 0.15em;
+    opacity: 0.7;
+  }
+
+  .btn-copy-inline {
+    flex-shrink: 0;
+    padding: 0.3rem 0.65rem;
+    background: #0f1f14;
+    border: 1px solid #1e3a24;
+    border-radius: 3px;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #4ade80;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .btn-copy-inline:hover {
+    background: #14291a;
+    border-color: #4ade80;
+  }
+
+  .btn-copy-inline.copied {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.25rem 0;
+  }
+
+  /* Empty / saved states */
+  .state-icon {
+    font-size: 1.1rem;
+    margin-bottom: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2.25rem 1rem;
+  }
+
+  .empty-state .state-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text);
+    margin-bottom: 0.3rem;
+  }
+
+  .empty-state .state-sub {
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+
+  /* Loading pulse */
+  .loading-dots {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .loading-dots span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+    40%            { transform: scale(1);   opacity: 1; }
+  }
+
+  /* Inline helper text */
+  .helper {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-bottom: 0.35rem;
+  }
+
+  /* Summary heading line */
+  .summary-count {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 1.1rem;
+  }
+
+  .summary-count .ok   { color: var(--pass); }
+  .summary-count .warn { color: var(--issue); }
 </style>
 </head>
 <body>
@@ -178,25 +610,34 @@ const HTML = /* html */`<!DOCTYPE html>
 
     <!-- Loading -->
     <template x-if="view === 'loading'">
-      <p class="meta">Loading entries…</p>
+      <div class="view-wrap empty-state">
+        <div class="loading-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
     </template>
 
     <!-- No entries -->
     <template x-if="view === 'empty'">
-      <div class="empty-state">
-        <p style="font-size:1.5rem;margin-bottom:.5rem">✅</p>
-        <p style="font-weight:700;margin-bottom:.25rem">No pending reviews</p>
-        <p style="font-size:.85rem">TO_BE_REVIEWED.md has no PENDING entries.</p>
+      <div class="view-wrap empty-state">
+        <div class="state-icon">✦</div>
+        <div class="state-title">Queue is clear</div>
+        <div class="state-sub">TO_BE_REVIEWED.md has no PENDING entries.</div>
       </div>
     </template>
 
     <!-- Entry intro -->
     <template x-if="view === 'intro'">
-      <div>
-        <h1>Review Queue <span x-text="entryIdx + 1 + ' / ' + entries.length"></span></h1>
+      <div class="view-wrap">
+        <div class="eyebrow">
+          Review Queue
+          <span class="counter" x-text="(entryIdx + 1) + ' / ' + entries.length"></span>
+        </div>
         <h2 x-text="entry.header"></h2>
+
         <template x-if="entry.whatChanged.length > 0">
           <div class="changed">
+            <div class="changed-label">What Changed</div>
             <ul>
               <template x-for="line in entry.whatChanged" :key="line">
                 <li x-text="line"></li>
@@ -204,8 +645,9 @@ const HTML = /* html */`<!DOCTYPE html>
             </ul>
           </div>
         </template>
-        <p style="color:#555;font-size:.9rem;margin-bottom:1.5rem"
-           x-text="entry.items.length + ' items to check in the running app.'"></p>
+
+        <p class="item-count" x-text="entry.items.length + ' items to verify in the running app'"></p>
+
         <div class="btn-row">
           <button class="btn btn-primary" @click="startReview()">Start reviewing →</button>
         </div>
@@ -214,25 +656,30 @@ const HTML = /* html */`<!DOCTYPE html>
 
     <!-- Item -->
     <template x-if="view === 'item'">
-      <div>
-        <div class="progress" x-text="'Item ' + (itemIdx + 1) + ' of ' + entry.items.length"></div>
-        <div class="progress-bar"><div class="progress-fill" :style="'width:' + ((itemIdx) / entry.items.length * 100) + '%'"></div></div>
+      <div class="view-wrap">
+        <div class="progress-header">
+          <span class="progress-label">Checklist</span>
+          <span class="progress-fraction" x-text="(itemIdx + 1) + ' / ' + entry.items.length"></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" :style="'width:' + (itemIdx / entry.items.length * 100) + '%'"></div>
+        </div>
         <div class="item-label" x-text="item.label"></div>
         <div class="item-desc" x-text="item.description"></div>
         <div class="btn-row">
-          <button class="btn btn-pass" @click="pass()">✓ Working properly</button>
-          <button class="btn btn-issue" @click="openForm()">⚠ Has issues</button>
+          <button class="btn btn-pass" @click="pass()">&#x2713; Working properly</button>
+          <button class="btn btn-issue" @click="openForm()">&#x26a0; Has issues</button>
         </div>
       </div>
     </template>
 
     <!-- Issue form -->
     <template x-if="view === 'form'">
-      <div>
-        <h1>Report issue</h1>
+      <div class="view-wrap">
+        <div class="eyebrow">Report issue</div>
         <p class="meta" x-text="item.label"></p>
 
-        <label>Category</label>
+        <label class="field-label">Category</label>
         <select x-model="form.category">
           <option value="Bug">Bug</option>
           <option value="Visual">Visual / UX</option>
@@ -240,7 +687,7 @@ const HTML = /* html */`<!DOCTYPE html>
           <option value="Other">Other</option>
         </select>
 
-        <label>Description</label>
+        <label class="field-label">Description</label>
         <textarea x-model="form.description" placeholder="What did you observe? What should it do instead?" rows="4"></textarea>
 
         <div class="btn-row">
@@ -252,44 +699,56 @@ const HTML = /* html */`<!DOCTYPE html>
 
     <!-- Summary -->
     <template x-if="view === 'summary'">
-      <div>
-        <h1>Summary</h1>
-        <h2 x-text="findings.length === 0 ? 'All items passing ✓' : findings.length + ' issue(s) found'"></h2>
-        <p class="meta" x-text="entry.header" style="margin-bottom:1.25rem"></p>
+      <div class="view-wrap">
+        <div class="eyebrow">Summary</div>
+        <h2 x-text="findings.length === 0 ? 'All items passing' : findings.length + (findings.length === 1 ? ' issue found' : ' issues found')"></h2>
+        <div class="summary-count">
+          <span x-show="findings.length === 0" class="ok">&#x2713; Ready to ship</span>
+          <span x-show="findings.length > 0" class="warn">&#x26a0; Review needed</span>
+          &nbsp;&mdash;&nbsp;<span x-text="entry.header"></span>
+        </div>
 
         <template x-if="findings.length > 0">
           <div class="finding-list">
             <template x-for="f in findings" :key="f.itemLabel + f.description">
               <div class="finding-item">
-                <div class="finding-cat">
+                <div class="finding-top">
                   <span class="tag" :class="'tag-' + f.category.toLowerCase()" x-text="f.category"></span>
+                  <span class="finding-ref" x-text="f.itemLabel"></span>
                 </div>
-                <div x-text="f.description" style="margin:.2rem 0"></div>
-                <div class="finding-ref" x-text="'re: ' + f.itemLabel"></div>
+                <div class="finding-desc" x-text="f.description"></div>
               </div>
             </template>
           </div>
         </template>
 
-        <div class="btn-row" style="margin-bottom:1.5rem">
+        <div class="btn-row">
           <button class="btn btn-primary" @click="save()">Save to markdown</button>
         </div>
 
-        <p style="font-size:.8rem;color:#888;margin-bottom:.35rem">Then run in Claude to fix issues:</p>
-        <div class="command-box">/review-queue</div>
-        <button class="btn btn-copy" @click="copy('/review-queue')">Copy command</button>
+        <hr class="divider">
+
+        <p class="helper">Run in Claude Code to action these findings:</p>
+        <div class="cmd-wrap">
+          <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
+          <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
+        </div>
       </div>
     </template>
 
     <!-- Saved -->
     <template x-if="view === 'saved'">
-      <div>
-        <p style="font-size:1.5rem;margin-bottom:.5rem">✅</p>
+      <div class="view-wrap">
+        <div class="eyebrow">Done</div>
         <h2>Findings saved</h2>
-        <p style="color:#555;font-size:.9rem;margin:.75rem 0 1.5rem">TO_BE_REVIEWED.md updated. Run <code>/review-queue</code> in Claude to create a fix plan.</p>
-        <div class="command-box">/review-queue</div>
-        <div class="btn-row" style="margin-top:1rem">
-          <button class="btn btn-copy" @click="copy('/review-queue')">Copy command</button>
+        <p class="meta" style="margin-bottom:1rem">TO_BE_REVIEWED.md updated. Run the command below in Claude Code to generate a fix plan.</p>
+
+        <div class="cmd-wrap">
+          <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
+          <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
+        </div>
+
+        <div class="btn-row" style="margin-top:1.25rem">
           <template x-if="entryIdx + 1 < entries.length">
             <button class="btn btn-primary" @click="nextEntry()">Next entry →</button>
           </template>
@@ -312,6 +771,7 @@ function app() {
     itemIdx: 0,
     findings: [],
     form: { category: 'Bug', description: '' },
+    copied: false,
 
     get entry() { return this.entries[this.entryIdx]; },
     get item() { return this.entry?.items[this.itemIdx]; },
@@ -371,6 +831,8 @@ function app() {
 
     copy(text) {
       navigator.clipboard.writeText(text).catch(() => {});
+      this.copied = true;
+      setTimeout(() => { this.copied = false; }, 1800);
     },
   };
 }
