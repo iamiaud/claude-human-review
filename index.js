@@ -122,13 +122,22 @@ app.get('/', (_req, res) => res.send(HTML));
 
 const INSPECTOR_SCRIPT = `<script>
 (function() {
-  // Teal outline on hover
+  let active = false;
+
   const hl = Object.assign(document.createElement('div'), {style:
     'position:fixed;pointer-events:none;border:2px solid #2dd4bf;' +
     'background:rgba(45,212,191,0.06);z-index:99999;display:none;' +
     'border-radius:3px;transition:top .08s,left .08s,width .08s,height .08s'
   });
   document.body.appendChild(hl);
+
+  // Listen for toggle from parent
+  window.addEventListener('message', e => {
+    if (e.data?.type === 'rq-inspector-toggle') {
+      active = e.data.active;
+      if (!active) hl.style.display = 'none';
+    }
+  });
 
   function getReactComponent(el) {
     let node = el;
@@ -148,13 +157,19 @@ const INSPECTOR_SCRIPT = `<script>
   }
 
   document.addEventListener('mouseover', e => {
+    if (!active) return;
     const r = e.target.getBoundingClientRect();
     Object.assign(hl.style, {display:'block',
       top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'});
   }, true);
-  document.addEventListener('mouseout', () => { hl.style.display='none'; }, true);
+
+  document.addEventListener('mouseout', () => {
+    if (!active) return;
+    hl.style.display = 'none';
+  }, true);
 
   document.addEventListener('click', e => {
+    if (!active) return;  // ← let clicks through when inactive
     e.preventDefault(); e.stopPropagation();
     const el = e.target;
     const component = getReactComponent(el);
@@ -992,6 +1007,22 @@ const HTML = String.raw`<!DOCTYPE html>
 
   .btn-pill:hover { background: var(--border); color: var(--text); }
   .btn-dismiss { color: var(--text-faint); }
+
+  .inspect-toggle-btn {
+    font-family: ui-monospace, monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 0.2rem 0.65rem;
+    border-radius: 20px; cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--surface2); color: var(--text-dim);
+    transition: all 0.15s;
+  }
+  .inspect-toggle-btn:hover { background: var(--border); color: var(--text); }
+  .inspect-toggle-btn.active {
+    background: rgba(45,212,191,0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 </style>
 </head>
 <body x-data="app()" x-init="init()">
@@ -1204,11 +1235,16 @@ const HTML = String.raw`<!DOCTYPE html>
             <div class="item-iframe-panel">
               <div class="iframe-bar">
                 <span class="iframe-url" x-text="entry.appUrl"></span>
+                <button class="inspect-toggle-btn"
+                        :class="{ active: inspectorMode }"
+                        @click="toggleInspector()"
+                        x-text="inspectorMode ? '✕ Inspect' : '⊕ Inspect'">
+                </button>
                 <a class="iframe-open-link" :href="entry.appUrl" target="_blank" rel="noopener">&#x2197; Open tab</a>
               </div>
 
               <!-- Click inspector bar — appears when an element is clicked in the proxied app -->
-              <template x-if="inspected">
+              <template x-if="inspected && entry && entry.appUrl">
                 <div class="inspect-bar" x-transition>
                   <div class="inspect-left">
                     <span class="inspect-label">Component</span>
@@ -1228,7 +1264,7 @@ const HTML = String.raw`<!DOCTYPE html>
                 </div>
               </template>
 
-              <iframe :src="iframeSrc" style="border:none;width:100%;flex:1;min-height:0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+              <iframe class="app-iframe" :src="iframeSrc" style="border:none;width:100%;flex:1;min-height:0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
             </div>
           </template>
 
@@ -1328,6 +1364,7 @@ function app() {
     changedOpen: false,
     isLight: false,
     inspected: null,
+    inspectorMode: false,
 
     // ── Getters ──
 
@@ -1418,6 +1455,17 @@ function app() {
       this.isLight = !this.isLight;
       document.documentElement.classList.toggle('light', this.isLight);
       localStorage.setItem('rq-theme', this.isLight ? 'light' : 'dark');
+    },
+
+    toggleInspector() {
+      this.inspectorMode = !this.inspectorMode;
+      if (!this.inspectorMode) this.inspected = null;
+      const iframe = document.querySelector('.app-iframe');
+      if (iframe?.contentWindow) {
+        iframe.contentWindow.postMessage(
+          { type: 'rq-inspector-toggle', active: this.inspectorMode }, '*'
+        );
+      }
     },
 
     startReview() {
