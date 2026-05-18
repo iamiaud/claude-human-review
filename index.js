@@ -124,7 +124,7 @@ app.listen(PORT, () => {
 
 // --- UI ---
 
-const HTML = /* html */`<!DOCTYPE html>
+const HTML = String.raw`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -135,73 +135,247 @@ const HTML = /* html */`<!DOCTYPE html>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:       #0e1117;
-    --surface:  #161b24;
-    --surface2: #1c2333;
-    --border:   #2a3042;
-    --border2:  #333d52;
-    --text:     #e2e8f0;
-    --text-dim: #8892a4;
+    --bg:         #0e1117;
+    --surface:    #161b24;
+    --surface2:   #1c2333;
+    --border:     #2a3042;
+    --border2:    #333d52;
+    --text:       #e2e8f0;
+    --text-dim:   #8892a4;
     --text-faint: #4a5568;
-    --accent:   #2dd4bf;
-    --accent2:  #38bdf8;
-    --pass:     #22c55e;
-    --issue:    #f59e0b;
-    --radius:   5px;
+    --accent:     #2dd4bf;
+    --accent2:    #38bdf8;
+    --pass:       #22c55e;
+    --issue:      #f59e0b;
+    --radius:     5px;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
   }
 
   body {
     font-family: system-ui, -apple-system, sans-serif;
     background: var(--bg);
     color: var(--text);
-    min-height: 100vh;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
+    flex-direction: column;
   }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    max-width: 580px;
-    width: 100%;
-    overflow: hidden;
-  }
-
+  /* Top gradient strip */
   .top-strip {
     height: 2px;
+    flex-shrink: 0;
     background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
   }
 
-  .card-body {
-    padding: 1.75rem 1.75rem 1.75rem;
+  /* Full-page shell */
+  .shell {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
   }
 
-  /* View transition wrapper */
-  .view-wrap {
-    animation: fadeIn 0.15s ease;
+  /* Sidebar */
+  .sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
+
+  .sidebar-header {
+    padding: 1rem 1rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .sidebar-eyebrow {
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 0.3rem;
+  }
+
+  .sidebar-entry-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .sidebar-items {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.4rem 0;
+  }
+
+  .sidebar-items::-webkit-scrollbar { width: 4px; }
+  .sidebar-items::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-items::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .sidebar-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.45rem 1rem;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: background 0.1s, border-color 0.1s;
+  }
+
+  .sidebar-item:hover { background: var(--surface2); }
+
+  .sidebar-item.active {
+    background: var(--surface2);
+    border-left-color: var(--accent);
+  }
+
+  .sidebar-item-icon {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    width: 14px;
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  .sidebar-item-icon.s-pending { color: var(--text-faint); }
+  .sidebar-item-icon.s-pass    { color: var(--pass); }
+  .sidebar-item-icon.s-issue   { color: var(--issue); }
+
+  .sidebar-item-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.45;
+    word-break: break-word;
+  }
+
+  .sidebar-item.active .sidebar-item-label { color: var(--text); }
+
+  /* What Changed collapsible */
+  .sidebar-changed {
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-changed-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 1rem;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s;
+  }
+
+  .sidebar-changed-toggle:hover { background: var(--surface2); }
+
+  .sidebar-changed-label {
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .sidebar-changed-chevron {
+    font-size: 8px;
+    color: var(--text-faint);
+    transition: transform 0.15s;
+  }
+
+  .sidebar-changed-chevron.open { transform: rotate(180deg); }
+
+  .sidebar-changed-body {
+    padding: 0 1rem 0.7rem;
+  }
+
+  .sidebar-changed-body li {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    list-style: none;
+  }
+
+  .sidebar-changed-body li::before {
+    content: '+ ';
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* Done row */
+  .sidebar-done-row {
+    flex-shrink: 0;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Main panel */
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .main-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.75rem 2rem 2.5rem;
+  }
+
+  .main-scroll::-webkit-scrollbar { width: 5px; }
+  .main-scroll::-webkit-scrollbar-track { background: transparent; }
+  .main-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  /* Overlay panels (loading / empty / intro / saved) */
+  .overlay-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 2.5rem;
+    text-align: center;
+    animation: fadeIn 0.12s ease;
+  }
+
+  .intro-panel {
+    max-width: 540px;
+    width: 100%;
+    text-align: left;
+  }
+
+  /* Fade */
+  .view-wrap { animation: fadeIn 0.12s ease; }
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
+    from { opacity: 0; transform: translateY(3px); }
     to   { opacity: 1; transform: translateY(0); }
   }
 
   /* Typography */
   .eyebrow {
-    font-family: ui-monospace, 'Cascadia Code', monospace;
-    font-size: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
     font-weight: 700;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--text-dim);
-    margin-bottom: 0.4rem;
-  }
-
-  .eyebrow .counter {
     color: var(--text-faint);
-    margin-left: 0.4rem;
+    margin-bottom: 0.5rem;
   }
 
   h2 {
@@ -209,18 +383,149 @@ const HTML = /* html */`<!DOCTYPE html>
     font-weight: 600;
     color: var(--text);
     line-height: 1.4;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.6rem;
     letter-spacing: -0.01em;
+  }
+
+  .item-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-label {
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 0.5rem;
+  }
+
+  .section-text {
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.65;
+    margin-bottom: 1.5rem;
   }
 
   .meta {
     font-family: ui-monospace, monospace;
     font-size: 11px;
     color: var(--text-dim);
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
   }
 
-  /* Changed files block */
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  /* Findings grid */
+  .findings-grid {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 0.6rem 0.75rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+  }
+
+  .findings-field-label {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding-top: 0.55rem;
+    line-height: 1;
+  }
+
+  .findings-field-label.has-content { color: var(--issue); }
+
+  textarea.finding-input {
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-family: ui-monospace, monospace;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.12s;
+    resize: vertical;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  textarea.finding-input:focus { border-color: var(--accent); }
+  textarea.finding-input::placeholder { color: var(--text-faint); font-style: italic; }
+  textarea.finding-input.has-content { border-color: #78350f; }
+
+  /* Action row */
+  .action-row {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0b1a1d;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text-dim);
+    border-color: var(--border2);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--text-dim);
+    color: var(--text);
+  }
+
+  .btn-pass {
+    background: transparent;
+    color: var(--pass);
+    border-color: #166534;
+  }
+  .btn-pass:hover:not(:disabled) {
+    background: #052e16;
+    border-color: var(--pass);
+  }
+
+  .btn-small { padding: 0.35rem 0.75rem; font-size: 12px; }
+
+  /* Changed block (intro) */
   .changed {
     background: var(--surface2);
     border: 1px solid var(--border);
@@ -246,187 +551,18 @@ const HTML = /* html */`<!DOCTYPE html>
     color: var(--text-dim);
     line-height: 1.75;
     list-style: none;
-    padding-left: 0;
   }
 
-  .changed li::before {
-    content: '+ ';
-    color: var(--accent);
-    font-weight: 700;
-  }
+  .changed li::before { content: '+ '; color: var(--accent); font-weight: 700; }
 
-  .item-count {
+  .item-count-note {
     font-size: 12px;
     color: var(--text-dim);
     margin-bottom: 1.25rem;
   }
 
-  /* Progress bar */
-  .progress-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.45rem;
-  }
-
-  .progress-label {
-    font-family: ui-monospace, monospace;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-  }
-
-  .progress-fraction {
-    font-family: ui-monospace, monospace;
-    font-size: 10px;
-    color: var(--text-faint);
-  }
-
-  .progress-track {
-    height: 2px;
-    background: var(--border);
-    border-radius: 2px;
-    margin-bottom: 1.5rem;
-    overflow: hidden;
-  }
-
-  .progress-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
-    border-radius: 2px;
-    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  /* Item */
-  .item-label {
-    font-weight: 600;
-    font-size: 1rem;
-    color: var(--text);
-    margin-bottom: 0.4rem;
-    letter-spacing: -0.01em;
-  }
-
-  .item-desc {
-    font-size: 13.5px;
-    color: var(--text-dim);
-    line-height: 1.6;
-    margin-bottom: 1.5rem;
-  }
-
-  /* Buttons */
-  .btn-row {
-    display: flex;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .btn {
-    padding: 0.5rem 1rem;
-    border-radius: var(--radius);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    border: 1px solid transparent;
-    transition: background 0.12s, border-color 0.12s, color 0.12s;
-    line-height: 1;
-    white-space: nowrap;
-  }
-
-  .btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .btn-primary {
-    background: var(--text);
-    color: var(--bg);
-    border-color: var(--text);
-  }
-  .btn-primary:hover:not(:disabled) {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #0b1a1d;
-  }
-
-  .btn-secondary {
-    background: transparent;
-    color: var(--text-dim);
-    border-color: var(--border2);
-  }
-  .btn-secondary:hover {
-    border-color: var(--text-dim);
-    color: var(--text);
-  }
-
-  .btn-pass {
-    background: transparent;
-    color: var(--pass);
-    border-color: #166534;
-  }
-  .btn-pass:hover {
-    background: #052e16;
-    border-color: var(--pass);
-  }
-
-  .btn-issue {
-    background: transparent;
-    color: var(--issue);
-    border-color: #78350f;
-  }
-  .btn-issue:hover {
-    background: #1c1002;
-    border-color: var(--issue);
-  }
-
-  /* Form fields */
-  .field-label {
-    display: block;
-    font-family: ui-monospace, monospace;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-dim);
-    margin-bottom: 0.4rem;
-  }
-
-  select, textarea {
-    width: 100%;
-    padding: 0.5rem 0.7rem;
-    background: var(--surface2);
-    border: 1px solid var(--border2);
-    border-radius: var(--radius);
-    font-size: 13px;
-    font-family: inherit;
-    color: var(--text);
-    margin-bottom: 1rem;
-    outline: none;
-    transition: border-color 0.12s;
-    appearance: none;
-    -webkit-appearance: none;
-  }
-
-  select:focus, textarea:focus {
-    border-color: var(--accent);
-  }
-
-  textarea {
-    resize: vertical;
-    min-height: 80px;
-    line-height: 1.5;
-  }
-
-  select option {
-    background: var(--surface2);
-  }
-
-  /* Findings list */
-  .finding-list {
-    margin-bottom: 1.25rem;
-  }
+  /* Summary findings list */
+  .finding-list { margin-bottom: 1.25rem; }
 
   .finding-item {
     background: var(--surface2);
@@ -440,15 +576,10 @@ const HTML = /* html */`<!DOCTYPE html>
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    margin-bottom: 0.3rem;
+    margin-bottom: 0.25rem;
   }
 
-  .finding-desc {
-    font-size: 13px;
-    color: var(--text-dim);
-    line-height: 1.5;
-    margin-bottom: 0.3rem;
-  }
+  .finding-desc { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
 
   .finding-ref {
     font-family: ui-monospace, monospace;
@@ -491,9 +622,8 @@ const HTML = /* html */`<!DOCTYPE html>
     font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
     font-size: 13px;
     color: #4ade80;
-    text-shadow: 0 0 10px rgba(74, 222, 128, 0.45), 0 0 24px rgba(74, 222, 128, 0.18);
+    text-shadow: 0 0 10px rgba(74,222,128,0.45), 0 0 24px rgba(74,222,128,0.18);
     letter-spacing: 0.02em;
-    word-break: break-all;
   }
 
   .cmd-prompt {
@@ -519,79 +649,31 @@ const HTML = /* html */`<!DOCTYPE html>
     transition: background 0.12s, border-color 0.12s;
   }
 
-  .btn-copy-inline:hover {
-    background: #14291a;
-    border-color: #4ade80;
-  }
+  .btn-copy-inline:hover { background: #14291a; border-color: #4ade80; }
+  .btn-copy-inline.copied { color: var(--accent); border-color: var(--accent); }
 
-  .btn-copy-inline.copied {
-    color: var(--accent);
-    border-color: var(--accent);
-  }
-
-  /* Divider */
-  .divider {
-    border: none;
-    border-top: 1px solid var(--border);
-    margin: 1.25rem 0;
-  }
-
-  /* Empty / saved states */
-  .state-icon {
-    font-size: 1.1rem;
-    margin-bottom: 0.6rem;
-    color: var(--text-dim);
-    letter-spacing: 0.1em;
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 2.25rem 1rem;
-  }
-
-  .empty-state .state-title {
-    font-weight: 600;
-    font-size: 0.95rem;
-    color: var(--text);
-    margin-bottom: 0.3rem;
-  }
-
-  .empty-state .state-sub {
-    font-size: 12.5px;
-    color: var(--text-dim);
-  }
-
-  /* Loading pulse */
-  .loading-dots {
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
-  }
-
+  /* Loading dots */
+  .loading-dots { display: inline-flex; gap: 4px; align-items: center; }
   .loading-dots span {
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
+    width: 4px; height: 4px; border-radius: 50%;
     background: var(--text-faint);
     animation: pulse 1.2s ease-in-out infinite;
   }
-
   .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
   .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
 
   @keyframes pulse {
     0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
-    40%            { transform: scale(1);   opacity: 1; }
+    40%           { transform: scale(1);   opacity: 1; }
   }
 
-  /* Inline helper text */
-  .helper {
-    font-size: 11.5px;
-    color: var(--text-faint);
-    margin-bottom: 0.35rem;
-  }
+  /* State icons */
+  .state-icon  { font-size: 1rem; margin-bottom: 0.6rem; color: var(--text-dim); }
+  .state-title { font-weight: 600; font-size: 0.95rem; color: var(--text); margin-bottom: 0.3rem; }
+  .state-sub   { font-size: 12.5px; color: var(--text-dim); }
 
-  /* Summary heading line */
+  .helper { font-size: 11.5px; color: var(--text-faint); margin-bottom: 0.35rem; }
+
   .summary-count {
     font-family: ui-monospace, monospace;
     font-size: 11px;
@@ -601,180 +683,382 @@ const HTML = /* html */`<!DOCTYPE html>
 
   .summary-count .ok   { color: var(--pass); }
   .summary-count .warn { color: var(--issue); }
+
+  /* Progress track (in sidebar) */
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 0.65rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--accent2) 100%);
+    border-radius: 2px;
+    transition: width 0.35s cubic-bezier(0.4,0,0.2,1);
+  }
 </style>
 </head>
-<body>
-<div class="card" x-data="app()" x-init="init()">
+<body x-data="app()" x-init="init()">
+
   <div class="top-strip"></div>
-  <div class="card-body">
 
-    <!-- Loading -->
-    <template x-if="view === 'loading'">
-      <div class="view-wrap empty-state">
-        <div class="loading-dots">
-          <span></span><span></span><span></span>
-        </div>
-      </div>
-    </template>
+  <div class="shell">
 
-    <!-- No entries -->
-    <template x-if="view === 'empty'">
-      <div class="view-wrap empty-state">
-        <div class="state-icon">✦</div>
-        <div class="state-title">Queue is clear</div>
-        <div class="state-sub">TO_BE_REVIEWED.md has no PENDING entries.</div>
-      </div>
-    </template>
+    <!-- ── Sidebar (only during item/summary/saved views) ── -->
+    <template x-if="view === 'item' || view === 'summary' || view === 'saved'">
+      <div class="sidebar">
 
-    <!-- Entry intro -->
-    <template x-if="view === 'intro'">
-      <div class="view-wrap">
-        <div class="eyebrow">
-          Review Queue
-          <span class="counter" x-text="(entryIdx + 1) + ' / ' + entries.length"></span>
-        </div>
-        <h2 x-text="entry.header"></h2>
-
-        <template x-if="entry.whatChanged.length > 0">
-          <div class="changed">
-            <div class="changed-label">What Changed</div>
-            <ul>
-              <template x-for="line in entry.whatChanged" :key="line">
-                <li x-text="line"></li>
-              </template>
-            </ul>
+        <div class="sidebar-header">
+          <div class="sidebar-eyebrow">
+            Review Queue
+            <span x-show="entries.length > 1" x-text="(entryIdx + 1) + ' / ' + entries.length"></span>
           </div>
-        </template>
-
-        <p class="item-count" x-text="entry.items.length + ' items to verify in the running app'"></p>
-
-        <div class="btn-row">
-          <button class="btn btn-primary" @click="startReview()">Start reviewing →</button>
-        </div>
-      </div>
-    </template>
-
-    <!-- Item -->
-    <template x-if="view === 'item'">
-      <div class="view-wrap">
-        <div class="progress-header">
-          <span class="progress-label">Checklist</span>
-          <span class="progress-fraction" x-text="(itemIdx + 1) + ' / ' + entry.items.length"></span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" :style="'width:' + (itemIdx / entry.items.length * 100) + '%'"></div>
-        </div>
-        <div class="item-label" x-text="item.label"></div>
-        <div class="item-desc" x-text="item.description"></div>
-        <div class="btn-row">
-          <button class="btn btn-pass" @click="pass()">&#x2713; Working properly</button>
-          <button class="btn btn-issue" @click="openForm()">&#x26a0; Has issues</button>
-        </div>
-      </div>
-    </template>
-
-    <!-- Issue form -->
-    <template x-if="view === 'form'">
-      <div class="view-wrap">
-        <div class="eyebrow">Report issue</div>
-        <p class="meta" x-text="item.label"></p>
-
-        <label class="field-label">Category</label>
-        <select x-model="form.category">
-          <option value="Bug">Bug</option>
-          <option value="Visual">Visual / UX</option>
-          <option value="Suggestion">Suggestion</option>
-          <option value="Other">Other</option>
-        </select>
-
-        <label class="field-label">Description</label>
-        <textarea x-model="form.description" placeholder="What did you observe? What should it do instead?" rows="4"></textarea>
-
-        <div class="btn-row">
-          <button class="btn btn-primary" :disabled="!form.description.trim()" @click="addFinding()">Add &amp; continue →</button>
-          <button class="btn btn-secondary" @click="view = 'item'">Cancel</button>
-        </div>
-      </div>
-    </template>
-
-    <!-- Summary -->
-    <template x-if="view === 'summary'">
-      <div class="view-wrap">
-        <div class="eyebrow">Summary</div>
-        <h2 x-text="findings.length === 0 ? 'All items passing' : findings.length + (findings.length === 1 ? ' issue found' : ' issues found')"></h2>
-        <div class="summary-count">
-          <span x-show="findings.length === 0" class="ok">&#x2713; Ready to ship</span>
-          <span x-show="findings.length > 0" class="warn">&#x26a0; Review needed</span>
-          &nbsp;&mdash;&nbsp;<span x-text="entry.header"></span>
+          <div class="sidebar-entry-title" x-text="entry ? entry.header : ''"></div>
+          <template x-if="entry && entry.items.length > 0">
+            <div class="progress-track">
+              <div class="progress-fill" :style="'width:' + (reviewedCount / entry.items.length * 100) + '%'"></div>
+            </div>
+          </template>
         </div>
 
-        <template x-if="findings.length > 0">
-          <div class="finding-list">
-            <template x-for="f in findings" :key="f.itemLabel + f.description">
-              <div class="finding-item">
-                <div class="finding-top">
-                  <span class="tag" :class="'tag-' + f.category.toLowerCase()" x-text="f.category"></span>
-                  <span class="finding-ref" x-text="f.itemLabel"></span>
-                </div>
-                <div class="finding-desc" x-text="f.description"></div>
+        <div class="sidebar-items">
+          <template x-if="entry">
+            <template x-for="(it, idx) in entry.items" :key="idx">
+              <div
+                class="sidebar-item"
+                :class="{ active: view === 'item' && idx === itemIdx }"
+                @click="navigateTo(idx)"
+              >
+                <span
+                  class="sidebar-item-icon"
+                  :class="{
+                    's-pass':    itemStates[idx] === 'pass',
+                    's-issue':   itemStates[idx] === 'issue',
+                    's-pending': !itemStates[idx]
+                  }"
+                  x-text="itemStates[idx] === 'pass' ? '&#x2713;' : itemStates[idx] === 'issue' ? '&#x26a0;' : '&#x25cb;'"
+                ></span>
+                <span class="sidebar-item-label" x-text="it.label"></span>
+              </div>
+            </template>
+          </template>
+        </div>
+
+        <template x-if="entry && entry.whatChanged.length > 0">
+          <div class="sidebar-changed">
+            <div class="sidebar-changed-toggle" @click="changedOpen = !changedOpen">
+              <span class="sidebar-changed-label">What Changed</span>
+              <span class="sidebar-changed-chevron" :class="{ open: changedOpen }">&#x25b2;</span>
+            </div>
+            <template x-if="changedOpen">
+              <div class="sidebar-changed-body view-wrap">
+                <ul>
+                  <template x-for="line in entry.whatChanged" :key="line">
+                    <li x-text="line"></li>
+                  </template>
+                </ul>
               </div>
             </template>
           </div>
         </template>
 
-        <div class="btn-row">
-          <button class="btn btn-primary" @click="save()">Save to markdown</button>
+        <div class="sidebar-done-row">
+          <button class="btn btn-secondary btn-small" style="width:100%" @click="view = 'summary'">Done &#x2192;</button>
         </div>
 
-        <hr class="divider">
-
-        <p class="helper">Run in Claude Code to action these findings:</p>
-        <div class="cmd-wrap">
-          <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
-          <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
-        </div>
       </div>
     </template>
 
-    <!-- Saved -->
-    <template x-if="view === 'saved'">
-      <div class="view-wrap">
-        <div class="eyebrow">Done</div>
-        <h2>Findings saved</h2>
-        <p class="meta" style="margin-bottom:1rem">TO_BE_REVIEWED.md updated. Run the command below in Claude Code to generate a fix plan.</p>
+    <!-- ── Main panel ── -->
+    <div class="main">
 
-        <div class="cmd-wrap">
-          <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
-          <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
+      <!-- Loading -->
+      <template x-if="view === 'loading'">
+        <div class="overlay-panel">
+          <div class="loading-dots"><span></span><span></span><span></span></div>
         </div>
+      </template>
 
-        <div class="btn-row" style="margin-top:1.25rem">
-          <template x-if="entryIdx + 1 < entries.length">
-            <button class="btn btn-primary" @click="nextEntry()">Next entry →</button>
-          </template>
-          <template x-if="entryIdx + 1 >= entries.length">
-            <button class="btn btn-secondary" @click="window.close()">Close</button>
-          </template>
+      <!-- Empty -->
+      <template x-if="view === 'empty'">
+        <div class="overlay-panel">
+          <div class="state-icon">&#x2736;</div>
+          <div class="state-title">Queue is clear</div>
+          <div class="state-sub">TO_BE_REVIEWED.md has no PENDING entries.</div>
         </div>
-      </div>
-    </template>
+      </template>
 
-  </div>
-</div>
+      <!-- Intro -->
+      <template x-if="view === 'intro'">
+        <div class="overlay-panel">
+          <div class="intro-panel view-wrap">
+            <div class="eyebrow">Review Queue <span x-show="entries.length > 1" x-text="(entryIdx + 1) + ' / ' + entries.length"></span></div>
+            <h2 x-text="entry.header"></h2>
+
+            <template x-if="entry.whatChanged.length > 0">
+              <div class="changed">
+                <div class="changed-label">What Changed</div>
+                <ul>
+                  <template x-for="line in entry.whatChanged" :key="line">
+                    <li x-text="line"></li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+
+            <p class="item-count-note" x-text="entry.items.length + ' items to verify in the running app'"></p>
+
+            <div class="action-row">
+              <button class="btn btn-primary" @click="startReview()">Start reviewing &#x2192;</button>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- Item -->
+      <template x-if="view === 'item'">
+        <div class="main-scroll view-wrap">
+
+          <div class="eyebrow" x-text="'Item ' + (itemIdx + 1) + ' of ' + (entry ? entry.items.length : 0)"></div>
+          <div class="item-title" x-text="item ? item.label : ''"></div>
+
+          <template x-if="howToGetThere">
+            <div>
+              <div class="section-label">How to get there</div>
+              <div class="section-text" x-text="howToGetThere"></div>
+            </div>
+          </template>
+
+          <template x-if="expectedBehavior">
+            <div>
+              <div class="section-label">Expected behavior</div>
+              <div class="section-text" x-text="expectedBehavior"></div>
+            </div>
+          </template>
+
+          <hr class="divider">
+
+          <div class="section-label" style="margin-bottom:0.75rem">Findings</div>
+
+          <div class="findings-grid">
+
+            <span
+              class="findings-field-label"
+              :class="{ 'has-content': (currentFindings.Bug || '').trim() }"
+            >Bug</span>
+            <textarea
+              class="finding-input"
+              :class="{ 'has-content': (currentFindings.Bug || '').trim() }"
+              rows="3"
+              placeholder="Describe any bugs observed…"
+              x-model="currentFindings.Bug"
+            ></textarea>
+
+            <span
+              class="findings-field-label"
+              :class="{ 'has-content': (currentFindings.Visual || '').trim() }"
+            >Visual / UX</span>
+            <textarea
+              class="finding-input"
+              :class="{ 'has-content': (currentFindings.Visual || '').trim() }"
+              rows="3"
+              placeholder="Layout, contrast, interaction issues…"
+              x-model="currentFindings.Visual"
+            ></textarea>
+
+            <span
+              class="findings-field-label"
+              :class="{ 'has-content': (currentFindings.Suggestion || '').trim() }"
+            >Suggestion</span>
+            <textarea
+              class="finding-input"
+              :class="{ 'has-content': (currentFindings.Suggestion || '').trim() }"
+              rows="3"
+              placeholder="Improvements or nice-to-haves…"
+              x-model="currentFindings.Suggestion"
+            ></textarea>
+
+            <span
+              class="findings-field-label"
+              :class="{ 'has-content': (currentFindings.Other || '').trim() }"
+            >Other</span>
+            <textarea
+              class="finding-input"
+              :class="{ 'has-content': (currentFindings.Other || '').trim() }"
+              rows="3"
+              placeholder="Anything else…"
+              x-model="currentFindings.Other"
+            ></textarea>
+
+          </div>
+
+          <div class="action-row">
+            <button class="btn btn-pass" @click="pass()">&#x2713; Working properly &#x2192;</button>
+            <button
+              class="btn btn-primary"
+              :disabled="!hasAnyFinding"
+              @click="markAndNext()"
+            >Mark &amp; next &#x2192;</button>
+          </div>
+
+        </div>
+      </template>
+
+      <!-- Summary -->
+      <template x-if="view === 'summary'">
+        <div class="main-scroll view-wrap">
+          <div class="eyebrow">Summary</div>
+          <h2 x-text="allFindings.length === 0 ? 'All items passing' : allFindings.length + (allFindings.length === 1 ? ' issue found' : ' issues found')"></h2>
+          <div class="summary-count">
+            <span x-show="allFindings.length === 0" class="ok">&#x2713; Ready to ship</span>
+            <span x-show="allFindings.length > 0" class="warn">&#x26a0; Review needed</span>
+            &nbsp;&mdash;&nbsp;<span x-text="entry ? entry.header : ''"></span>
+          </div>
+
+          <template x-if="allFindings.length > 0">
+            <div class="finding-list">
+              <template x-for="f in allFindings" :key="f.itemLabel + f.category + f.description">
+                <div class="finding-item">
+                  <div class="finding-top">
+                    <span class="tag" :class="'tag-' + f.category.toLowerCase()" x-text="f.category"></span>
+                    <span class="finding-ref" x-text="f.itemLabel"></span>
+                  </div>
+                  <div class="finding-desc" x-text="f.description"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <div class="action-row" style="margin-bottom:1.5rem">
+            <button class="btn btn-primary" @click="save()">Save to markdown</button>
+          </div>
+
+          <hr class="divider">
+
+          <p class="helper">Run in Claude Code to action these findings:</p>
+          <div class="cmd-wrap">
+            <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
+            <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
+          </div>
+        </div>
+      </template>
+
+      <!-- Saved -->
+      <template x-if="view === 'saved'">
+        <div class="overlay-panel">
+          <div class="intro-panel view-wrap">
+            <div class="eyebrow">Done</div>
+            <h2>Findings saved</h2>
+            <p class="meta" style="margin-bottom:1rem">TO_BE_REVIEWED.md updated. Run the command below in Claude Code to generate a fix plan.</p>
+
+            <div class="cmd-wrap">
+              <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
+              <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
+            </div>
+
+            <div class="action-row" style="margin-top:1.25rem">
+              <template x-if="entryIdx + 1 < entries.length">
+                <button class="btn btn-primary" @click="nextEntry()">Next entry &#x2192;</button>
+              </template>
+              <template x-if="entryIdx + 1 >= entries.length">
+                <button class="btn btn-secondary" @click="window.close()">Close</button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </template>
+
+    </div><!-- /main -->
+  </div><!-- /shell -->
 
 <script>
 function app() {
   return {
+    // Core state
     view: 'loading',
     entries: [],
     entryIdx: 0,
     itemIdx: 0,
+
+    // Legacy findings array — kept so save() POST body is unchanged
     findings: [],
+
+    // Per-item findings map: { [idx]: { Bug, Visual, Suggestion, Other } }
+    itemFindings: {},
+
+    // Per-item review state: { [idx]: 'pass' | 'issue' }
+    itemStates: {},
+
+    // Legacy form — kept for openForm/addFinding API compatibility
     form: { category: 'Bug', description: '' },
+
+    // UI
     copied: false,
+    changedOpen: false,
+
+    // ── Getters ──
 
     get entry() { return this.entries[this.entryIdx]; },
-    get item() { return this.entry?.items[this.itemIdx]; },
+    get item()  { return this.entry ? this.entry.items[this.itemIdx] : null; },
+
+    get currentFindings() {
+      if (!this.itemFindings[this.itemIdx]) {
+        this.itemFindings[this.itemIdx] = { Bug: '', Visual: '', Suggestion: '', Other: '' };
+      }
+      return this.itemFindings[this.itemIdx];
+    },
+
+    get hasAnyFinding() {
+      const f = this.currentFindings;
+      return (f.Bug||'').trim() || (f.Visual||'').trim() || (f.Suggestion||'').trim() || (f.Other||'').trim();
+    },
+
+    get reviewedCount() {
+      return Object.keys(this.itemStates).length;
+    },
+
+    // Flatten itemFindings → legacy findings[] shape for /api/save
+    get allFindings() {
+      const result = [];
+      if (!this.entry) return result;
+      this.entry.items.forEach((it, idx) => {
+        const f = this.itemFindings[idx];
+        if (!f) return;
+        ['Bug', 'Visual', 'Suggestion', 'Other'].forEach(cat => {
+          const val = (f[cat] || '').trim();
+          if (val) result.push({ itemLabel: it.label, category: cat, description: val });
+        });
+      });
+      return result;
+    },
+
+    // Parse description → "how to get there" (before first separator)
+    get howToGetThere() {
+      const desc = (this.item && this.item.description) ? this.item.description : '';
+      if (!desc) return '';
+      const semiIdx = desc.indexOf(';');
+      if (semiIdx !== -1) return desc.slice(0, semiIdx).trim();
+      const m = desc.match(/^(.*?)\s+(?:does |verify |confirm )/i);
+      if (m) return m[1].trim();
+      return '';
+    },
+
+    // Parse description → "expected behavior" (after separator, or full desc if no separator)
+    get expectedBehavior() {
+      const desc = (this.item && this.item.description) ? this.item.description : '';
+      if (!desc) return '';
+      const semiIdx = desc.indexOf(';');
+      if (semiIdx !== -1) return desc.slice(semiIdx + 1).trim();
+      const m = desc.match(/^.*?\s+((?:does |verify |confirm ).*)$/i);
+      if (m) return m[1].trim();
+      // No separator — full description goes here
+      return desc;
+    },
+
+    // ── Lifecycle ──
 
     async init() {
       const res = await fetch('/api/entries');
@@ -784,25 +1068,66 @@ function app() {
 
     startReview() {
       this.itemIdx = 0;
+      this.itemFindings = {};
+      this.itemStates = {};
       this.findings = [];
+      this.changedOpen = false;
       this.view = 'item';
     },
 
-    pass() { this.advance(); },
-
-    openForm() {
-      this.form = { category: 'Bug', description: '' };
-      this.view = 'form';
+    // Sidebar click → jump to any item
+    navigateTo(idx) {
+      this.itemIdx = idx;
+      this.view = 'item';
     },
 
+    // ── Review actions ──
+
+    pass() {
+      this.itemStates[this.itemIdx] = 'pass';
+      this.advance();
+    },
+
+    markAndNext() {
+      if (this.hasAnyFinding) {
+        this.itemStates[this.itemIdx] = 'issue';
+      }
+      this.advance();
+    },
+
+    // Legacy: kept for API compatibility — no longer the primary flow
+    openForm() {
+      this.form = { category: 'Bug', description: '' };
+    },
+
+    // Legacy: kept for API compatibility
     addFinding() {
-      this.findings.push({ itemLabel: this.item.label, ...this.form });
+      if (!this.itemFindings[this.itemIdx]) {
+        this.itemFindings[this.itemIdx] = { Bug: '', Visual: '', Suggestion: '', Other: '' };
+      }
+      const cat = this.form.category;
+      const prev = this.itemFindings[this.itemIdx][cat] || '';
+      this.itemFindings[this.itemIdx][cat] = prev ? prev + '\n' + this.form.description : this.form.description;
+      this.itemStates[this.itemIdx] = 'issue';
       this.advance();
     },
 
     advance() {
-      if (this.itemIdx + 1 < this.entry.items.length) {
-        this.itemIdx++;
+      if (!this.entry) return;
+      const total = this.entry.items.length;
+      // Find next unreviewed after current
+      let next = -1;
+      for (let i = this.itemIdx + 1; i < total; i++) {
+        if (!this.itemStates[i]) { next = i; break; }
+      }
+      // If none found after, try from start
+      if (next === -1) {
+        for (let i = 0; i < this.itemIdx; i++) {
+          if (!this.itemStates[i]) { next = i; break; }
+        }
+      }
+      if (next !== -1) {
+        this.itemIdx = next;
         this.view = 'item';
       } else {
         this.view = 'summary';
@@ -810,6 +1135,7 @@ function app() {
     },
 
     async save() {
+      this.findings = this.allFindings;
       await fetch('/api/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -826,6 +1152,8 @@ function app() {
       this.entryIdx++;
       this.itemIdx = 0;
       this.findings = [];
+      this.itemFindings = {};
+      this.itemStates = {};
       this.view = 'intro';
     },
 
