@@ -118,6 +118,76 @@ app.post('/api/save', (req, res) => {
 
 app.get('/', (_req, res) => res.send(HTML));
 
+// --- Click Inspector Proxy ---
+
+const INSPECTOR_SCRIPT = `<script>
+(function() {
+  // Teal outline on hover
+  const hl = Object.assign(document.createElement('div'), {style:
+    'position:fixed;pointer-events:none;border:2px solid #2dd4bf;' +
+    'background:rgba(45,212,191,0.06);z-index:99999;display:none;' +
+    'border-radius:3px;transition:top .08s,left .08s,width .08s,height .08s'
+  });
+  document.body.appendChild(hl);
+
+  function getReactComponent(el) {
+    let node = el;
+    while (node) {
+      const key = Object.keys(node).find(k => k.startsWith('__reactFiber'));
+      if (key) {
+        let fiber = node[key];
+        while (fiber) {
+          const name = fiber.type?.displayName || fiber.type?.name;
+          if (name && /^[A-Z]/.test(name)) return name;
+          fiber = fiber.return;
+        }
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  document.addEventListener('mouseover', e => {
+    const r = e.target.getBoundingClientRect();
+    Object.assign(hl.style, {display:'block',
+      top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'});
+  }, true);
+  document.addEventListener('mouseout', () => { hl.style.display='none'; }, true);
+
+  document.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    const el = e.target;
+    const component = getReactComponent(el);
+    const html = el.outerHTML.length > 2000
+      ? el.outerHTML.slice(0, 2000) + '\\n<!-- truncated -->'
+      : el.outerHTML;
+    window.parent.postMessage({type:'rq-inspect', component, html}, '*');
+  }, true);
+})();
+<\/script>`;
+
+app.get('/proxy', async (req, res) => {
+  const { url } = req.query;
+  if (!url) return res.status(400).send('Missing url');
+  try {
+    const r = await fetch(url);
+    const ct = r.headers.get('content-type') || '';
+    if (ct.includes('text/html')) {
+      let html = await r.text();
+      html = html.includes('</body>')
+        ? html.replace('</body>', INSPECTOR_SCRIPT + '</body>')
+        : html + INSPECTOR_SCRIPT;
+      res.setHeader('Content-Type', 'text/html').send(html);
+    } else {
+      res.setHeader('Content-Type', ct);
+      const buf = await r.arrayBuffer();
+      res.send(Buffer.from(buf));
+    }
+  } catch(e) {
+    res.status(502).send('Proxy error: ' + e.message);
+  }
+});
+
 app.listen(PORT, () => {
   const url = `http://localhost:${PORT}`;
   console.log(`review-queue running at ${url}`);
@@ -850,6 +920,78 @@ const HTML = String.raw`<!DOCTYPE html>
     border-color: #b0bdd0;
     color: #0f172a;
   }
+
+  /* Click inspector bar */
+  .inspect-bar {
+    flex-shrink: 0;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border2);
+    padding: 0.75rem 1rem;
+    display: grid;
+    grid-template-columns: 1fr 2fr auto;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .inspect-label {
+    font-family: ui-monospace, monospace;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .inspect-component {
+    font-family: ui-monospace, monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .inspect-html {
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    color: #4ade80;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.4rem 0.6rem;
+    max-height: 100px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    text-shadow: 0 0 8px rgba(74,222,128,0.3);
+    margin: 0;
+  }
+
+  .inspect-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-end;
+  }
+
+  .btn-pill {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--surface);
+    color: var(--text-dim);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-pill:hover { background: var(--border); color: var(--text); }
+  .btn-dismiss { color: var(--text-faint); }
 </style>
 </head>
 <body x-data="app()" x-init="init()">
@@ -1061,10 +1203,32 @@ const HTML = String.raw`<!DOCTYPE html>
           <template x-if="entry && entry.appUrl">
             <div class="item-iframe-panel">
               <div class="iframe-bar">
-                <span class="iframe-url" x-text="iframeSrc"></span>
-                <a class="iframe-open-link" :href="iframeSrc" target="_blank" rel="noopener">&#x2197; Open tab</a>
+                <span class="iframe-url" x-text="entry.appUrl"></span>
+                <a class="iframe-open-link" :href="entry.appUrl" target="_blank" rel="noopener">&#x2197; Open tab</a>
               </div>
-              <iframe :src="iframeSrc" style="border:none;width:100%;height:100%;flex:1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+
+              <!-- Click inspector bar — appears when an element is clicked in the proxied app -->
+              <template x-if="inspected">
+                <div class="inspect-bar" x-transition>
+                  <div class="inspect-left">
+                    <span class="inspect-label">Component</span>
+                    <span class="inspect-component"
+                          x-text="inspected.component ? '&lt;' + inspected.component + '&gt;' : '(no component)'">
+                    </span>
+                  </div>
+                  <div class="inspect-right">
+                    <span class="inspect-label">HTML</span>
+                    <pre class="inspect-html" x-text="inspected.html"></pre>
+                  </div>
+                  <div class="inspect-actions">
+                    <button class="btn-pill" @click="copy(inspected.component ? '&lt;' + inspected.component + '&gt;' : '')">Copy component</button>
+                    <button class="btn-pill" @click="copy(inspected.html)">Copy HTML</button>
+                    <button class="btn-pill btn-dismiss" @click="inspected = null">&#x2715;</button>
+                  </div>
+                </div>
+              </template>
+
+              <iframe :src="iframeSrc" style="border:none;width:100%;flex:1;min-height:0" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
             </div>
           </template>
 
@@ -1163,6 +1327,7 @@ function app() {
     copied: false,
     changedOpen: false,
     isLight: false,
+    inspected: null,
 
     // ── Getters ──
 
@@ -1200,7 +1365,7 @@ function app() {
       return result;
     },
 
-    // Computed iframe src: appUrl + path extracted from "how to get there" text
+    // Computed iframe src: routed through /proxy so inspector script can be injected
     get iframeSrc() {
       if (!this.entry || !this.entry.appUrl) return '';
       const base = this.entry.appUrl.replace(/\/$/, '');
@@ -1208,7 +1373,8 @@ function app() {
       const semiIdx = desc.indexOf(';');
       const howTo = semiIdx !== -1 ? desc.slice(0, semiIdx) : desc;
       const pathMatch = howTo.match(new RegExp('\x60(\\/[a-z\\-\\/]+)\x60'));
-      return pathMatch ? base + pathMatch[1] : base;
+      const appPath = pathMatch ? pathMatch[1] : '';
+      return '/proxy?url=' + encodeURIComponent(base + appPath);
     },
 
     // Parse description → "how to get there" (before first separator)
@@ -1241,6 +1407,11 @@ function app() {
       const res = await fetch('/api/entries');
       this.entries = await res.json();
       this.view = this.entries.length > 0 ? 'intro' : 'empty';
+      window.addEventListener('message', e => {
+        if (e.data?.type === 'rq-inspect') {
+          this.inspected = { component: e.data.component, html: e.data.html };
+        }
+      });
     },
 
     toggleTheme() {
