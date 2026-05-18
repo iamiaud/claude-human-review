@@ -2,6 +2,46 @@
 
 Agent review requests, newest at top. Fill in **Your Findings**, then run `/review-queue`.
 
+## 2026-05-18 14:00 — main
+> **Status:** `[ ] PENDING` — fill in Your Findings below, then run `/review-queue`
+App URL: http://localhost:7331
+
+### What Changed
+- `index.js` — Inspector is now **off by default** (`active = false` in injected script); all hover/click listeners guard on `active`
+- `index.js` — `toggleInspector()` Alpine method flips `inspectorMode` and posts `rq-inspector-toggle` message to `.app-iframe` iframe
+- `index.js` — `inspect-toggle-btn` added to iframe top bar: teal when inspector active, muted text when off
+- `index.js` — Injected script listens for `rq-inspector-toggle` postMessage and toggles `active` flag accordingly
+- `index.js` — Top bar and inspect bar only render when `entry.appUrl` is set
+
+### 🤖 Agent asks you to check
+*I cannot verify these from code — please test in the running app:*
+
+- [ ] **Inspector off by default** — With an entry that has `App URL:` set and frontend running, does the iframe load without any teal outline or click interception? Can you click buttons/links in the app normally?
+- [ ] **Toggle button visible** — Does the top bar above the iframe show an "Inspect" toggle button? Is it muted/grey when inactive?
+- [ ] **Activate inspector** — Click the Inspect button; does it turn teal? Does the hover outline now appear when mousing over iframe elements?
+- [ ] **Click fires inspector** — With inspector active, click an element; does the inspect bar slide in with component name + HTML?
+- [ ] **Deactivate inspector** — Click the Inspect button again; does it go muted? Does the hover outline disappear? Can you interact with the app normally again?
+- [ ] **No top bar without App URL** — Entries without `App URL:` show no iframe, no top bar, no inspect button.
+
+### Your Findings
+<!-- ✏️ Fill this in after testing, then run /review-queue to create a fix plan -->
+
+**Bugs found:**
+-
+
+**Visual / UX issues:**
+-
+
+**Suggestions or improvements:**
+-
+
+**Other notes for the agent:**
+-
+
+**Overall verdict:** `[ ] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
+
+---
+
 ## 2026-05-18 13:00 — main
 > **Status:** `[ ] PENDING` — fill in Your Findings below, then run `/review-queue`
 App URL: http://localhost:7331
