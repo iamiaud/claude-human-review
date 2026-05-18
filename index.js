@@ -130,24 +130,52 @@ const HTML = String.raw`<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Review Queue</title>
+<script>
+  if (localStorage.getItem('rq-theme') === 'light') document.documentElement.classList.add('light');
+</script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3/dist/cdn.min.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:         #0e1117;
-    --surface:    #161b24;
-    --surface2:   #1c2333;
-    --border:     #2a3042;
-    --border2:    #333d52;
-    --text:       #e2e8f0;
-    --text-dim:   #8892a4;
-    --text-faint: #4a5568;
-    --accent:     #2dd4bf;
-    --accent2:    #38bdf8;
-    --pass:       #22c55e;
-    --issue:      #f59e0b;
-    --radius:     5px;
+    --bg:          #080b10;
+    --surface:     #0f1419;
+    --surface2:    #181f2a;
+    --border:      #2d3748;
+    --border2:     #3d4f66;
+    --text:        #f0f4f8;
+    --text-dim:    #94a3b8;
+    --text-faint:  #64748b;
+    --accent:      #2dd4bf;
+    --accent2:     #38bdf8;
+    --pass:        #4ade80;
+    --issue:       #fbbf24;
+    --radius:      5px;
+  }
+
+  html.light {
+    --bg:          #f8fafc;
+    --surface:     #ffffff;
+    --surface2:    #f1f5f9;
+    --border:      #cbd5e1;
+    --border2:     #94a3b8;
+    --text:        #0f172a;
+    --text-dim:    #475569;
+    --text-faint:  #94a3b8;
+    --accent:      #0d9488;
+    --accent2:     #0284c7;
+    --pass:        #16a34a;
+    --issue:       #d97706;
+    --radius:      5px;
+  }
+
+  html.light .top-strip {
+    background: linear-gradient(90deg, #0d9488 0%, #0284c7 100%);
+  }
+
+  html.light .cmd-wrap {
+    background: #0f172a;
+    border-color: #1e293b;
   }
 
   html, body {
@@ -712,9 +740,17 @@ const HTML = String.raw`<!DOCTYPE html>
       <div class="sidebar">
 
         <div class="sidebar-header">
-          <div class="sidebar-eyebrow">
-            Review Queue
-            <span x-show="entries.length > 1" x-text="(entryIdx + 1) + ' / ' + entries.length"></span>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.3rem">
+            <div class="sidebar-eyebrow" style="margin-bottom:0">
+              Review Queue
+              <span x-show="entries.length > 1" x-text="(entryIdx + 1) + ' / ' + entries.length"></span>
+            </div>
+            <button
+              @click="toggleTheme()"
+              x-text="isLight ? '☀' : '☾'"
+              style="background:none;border:none;color:var(--text-dim);font-size:1rem;cursor:pointer;line-height:1;padding:0 0 0 0.5rem;flex-shrink:0"
+              :title="isLight ? 'Switch to dark mode' : 'Switch to light mode'"
+            ></button>
           </div>
           <div class="sidebar-entry-title" x-text="entry ? entry.header : ''"></div>
           <template x-if="entry && entry.items.length > 0">
@@ -998,6 +1034,7 @@ function app() {
     // UI
     copied: false,
     changedOpen: false,
+    isLight: false,
 
     // ── Getters ──
 
@@ -1061,9 +1098,16 @@ function app() {
     // ── Lifecycle ──
 
     async init() {
+      this.isLight = document.documentElement.classList.contains('light');
       const res = await fetch('/api/entries');
       this.entries = await res.json();
       this.view = this.entries.length > 0 ? 'intro' : 'empty';
+    },
+
+    toggleTheme() {
+      this.isLight = !this.isLight;
+      document.documentElement.classList.toggle('light', this.isLight);
+      localStorage.setItem('rq-theme', this.isLight ? 'light' : 'dark');
     },
 
     startReview() {
