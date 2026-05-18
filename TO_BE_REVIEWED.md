@@ -2,6 +2,50 @@
 
 Agent review requests, newest at top. Fill in **Your Findings**, then run `/review-queue`.
 
+## 2026-05-18 15:00 — main
+> **Status:** `[ ] PENDING` — fill in Your Findings below, then run `/review-queue`
+App URL: http://localhost:7331
+
+### What Changed
+- `index.js` — Global project registry at `~/.review-queue-projects.json`; `addToRegistry()` is idempotent with slug conflict resolution
+- `index.js` — `--register <path>` CLI flag: pings running daemon via `/api/register`; starts daemon if none running
+- `index.js` — `/api/projects` endpoint lists all registered projects; `/api/projects/:slug/entries` and `/api/projects/:slug/save` replace old flat routes
+- `index.js` — `GET /projects/:slug` and `GET /` both serve the same HTML; JS reads slug from URL path
+- `index.js` — Project switcher in sidebar (visible when 2+ projects): shows all projects as links, active project highlighted in teal
+- `index.js` — Root `/` auto-redirects client-side to only project when 1 registered; shows project picker when 2+
+- `index.js` — `install` command writes hook script and patches `~/.claude/settings.json` automatically
+- `~/.claude/hooks/session-review-stop.sh` — Now calls `node index.js --register "$REVIEW_FILE" &` before blocking Claude
+
+### 🤖 Agent asks you to check
+*I cannot verify these from code — please test in the running app:*
+
+- [ ] **Root redirect** — With one project registered, open `http://localhost:7331`; does the browser immediately land on `/projects/review-queue` without a flash?
+- [ ] **Entries load** — Do the 3 PENDING entries from `TO_BE_REVIEWED.md` appear correctly? Does the first entry's header, checklist items, and `App URL` all display?
+- [ ] **Project switcher hidden for single project** — With only one project in the sidebar, does the "Projects" switcher section NOT appear?
+- [ ] **Register second project** — Run `node index.js --register /path/to/biontech-design/TO_BE_REVIEWED.md` while server is running; does the terminal exit immediately (ping succeeded)? Reload — does a second project appear in the sidebar switcher?
+- [ ] **Project switcher navigates** — With two projects, click the other project in the sidebar; does the URL change to `/projects/biontech-design` and entries reload for that project?
+- [ ] **Root shows picker** — With two projects registered, open `http://localhost:7331`; does a project picker screen appear listing both projects as clickable cards?
+- [ ] **Save still works** — Complete a review on one entry and click "Save to markdown"; does `TO_BE_REVIEWED.md` update correctly?
+
+### Your Findings
+<!-- ✏️ Fill this in after testing, then run /review-queue to create a fix plan -->
+
+**Bugs found:**
+-
+
+**Visual / UX issues:**
+-
+
+**Suggestions or improvements:**
+-
+
+**Other notes for the agent:**
+-
+
+**Overall verdict:** `[ ] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
+
+---
+
 ## 2026-05-18 14:00 — main
 > **Status:** `[ ] PENDING` — fill in Your Findings below, then run `/review-queue`
 App URL: http://localhost:7331
@@ -24,7 +68,7 @@ App URL: http://localhost:7331
 - [ ] **No top bar without App URL** — Entries without `App URL:` show no iframe, no top bar, no inspect button.
 
 ### Your Findings
-<!-- ✏️ Fill this in after testing, then run /review-queue to create a fix plan -->
+<!-- ✏️ Filled via review-queue UI -->
 
 **Bugs found:**
 -
@@ -38,9 +82,9 @@ App URL: http://localhost:7331
 **Other notes for the agent:**
 -
 
-**Overall verdict:** `[ ] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
+**Agent response:** _Awaiting /review-queue — findings collected 2026-05-18_
 
----
+**Overall verdict:** `[x] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
 
 ## 2026-05-18 13:00 — main
 > **Status:** `[ ] PENDING` — fill in Your Findings below, then run `/review-queue`
@@ -66,7 +110,7 @@ App URL: http://localhost:7331
 - [ ] **Proxy fallback** — If the app isn't running (connection refused), does the proxy return a readable error rather than hanging?
 
 ### Your Findings
-<!-- ✏️ Fill this in after testing, then run /review-queue to create a fix plan -->
+<!-- ✏️ Filled via review-queue UI -->
 
 **Bugs found:**
 -
@@ -80,9 +124,9 @@ App URL: http://localhost:7331
 **Other notes for the agent:**
 -
 
-**Overall verdict:** `[ ] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
+**Agent response:** _Awaiting /review-queue — findings collected 2026-05-18_
 
----
+**Overall verdict:** `[x] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
 
 ## 2026-05-18 12:00 — main
 > **Status:** `[ ] PENDING` — fill in Your Findings below, then run `/review-queue`
@@ -104,7 +148,7 @@ App URL: http://localhost:7331
 - [ ] **Layout integrity** — Does the split layout look correct at normal browser width? Does the form panel scroll independently from the iframe?
 
 ### Your Findings
-<!-- ✏️ Fill this in after testing, then run /review-queue to create a fix plan -->
+<!-- ✏️ Filled via review-queue UI -->
 
 **Bugs found:**
 -
@@ -118,6 +162,6 @@ App URL: http://localhost:7331
 **Other notes for the agent:**
 -
 
-**Overall verdict:** `[ ] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
+**Agent response:** _Awaiting /review-queue — findings collected 2026-05-18_
 
----
+**Overall verdict:** `[x] Looks good` · `[ ] Has issues` · `[ ] Needs rework`
