@@ -39,7 +39,10 @@ function parseEntries(content) {
       }
     }
 
-    entries.push({ header, whatChanged, items });
+    const appUrlMatch = block.match(/^App URL:\s*(.+)$/m);
+    const appUrl = appUrlMatch ? appUrlMatch[1].trim() : null;
+
+    entries.push({ header, whatChanged, items, appUrl });
   }
 
   return entries;
@@ -458,24 +461,37 @@ const HTML = String.raw`<!DOCTYPE html>
   /* Findings grid */
   .findings-grid {
     display: grid;
-    grid-template-columns: 96px 1fr;
+    grid-template-columns: auto 1fr;
     gap: 0.6rem 0.75rem;
     align-items: start;
     margin-bottom: 1.5rem;
   }
 
-  .findings-field-label {
+  /* Colored pill badges for finding categories */
+  .finding-badge {
+    display: inline-block;
     font-family: ui-monospace, monospace;
     font-size: 10px;
     font-weight: 700;
-    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--text-dim);
-    padding-top: 0.55rem;
-    line-height: 1;
+    letter-spacing: 0.1em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 4px;
+    border: 1px solid;
+    line-height: 1.4;
+    white-space: nowrap;
+    margin-top: 0.5rem;
   }
 
-  .findings-field-label.has-content { color: var(--issue); }
+  .finding-badge-bug        { background: #3b0a0a; color: #f87171; border-color: #7f1d1d; }
+  .finding-badge-visual     { background: #2d1a00; color: #fbbf24; border-color: #78350f; }
+  .finding-badge-suggestion { background: #0f0b2e; color: #818cf8; border-color: #312e81; }
+  .finding-badge-other      { background: #111827; color: #94a3b8; border-color: #1e2d45; }
+
+  html.light .finding-badge-bug        { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+  html.light .finding-badge-visual     { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+  html.light .finding-badge-suggestion { background: #e0e7ff; color: #3730a3; border-color: #a5b4fc; }
+  html.light .finding-badge-other      { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
 
   textarea.finding-input {
     width: 100%;
@@ -632,6 +648,76 @@ const HTML = String.raw`<!DOCTYPE html>
   .tag-visual     { background: #2d1a00; color: #fbbf24; border: 1px solid #5a3800; }
   .tag-suggestion { background: #0f0b2e; color: #818cf8; border: 1px solid #1e1b4b; }
   .tag-other      { background: #1a1f2e; color: #94a3b8; border: 1px solid #2d3748; }
+
+  /* Iframe split layout */
+  .item-split {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .item-form-panel {
+    min-width: 380px;
+    max-width: 440px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 1.75rem 2rem 2.5rem;
+    border-right: 1px solid var(--border);
+  }
+
+  .item-form-panel::-webkit-scrollbar { width: 5px; }
+  .item-form-panel::-webkit-scrollbar-track { background: transparent; }
+  .item-form-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .item-iframe-panel {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  .iframe-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.75rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .iframe-url {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--text-faint);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .iframe-open-link {
+    flex-shrink: 0;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    transition: background 0.12s, border-color 0.12s;
+  }
+
+  .iframe-open-link:hover {
+    background: var(--surface2);
+    border-color: var(--accent);
+  }
 
   /* Terminal command box */
   .cmd-wrap {
@@ -893,89 +979,94 @@ const HTML = String.raw`<!DOCTYPE html>
 
       <!-- Item -->
       <template x-if="view === 'item'">
-        <div class="main-scroll view-wrap">
+        <!-- Split layout when appUrl present, single-panel otherwise -->
+        <div class="item-split view-wrap">
 
-          <div class="eyebrow" x-text="'Item ' + (itemIdx + 1) + ' of ' + (entry ? entry.items.length : 0)"></div>
-          <div class="item-title" x-text="item ? item.label : ''"></div>
+          <!-- Form panel (always present) -->
+          <div :class="entry && entry.appUrl ? 'item-form-panel' : 'main-scroll'" style="flex:entry && entry.appUrl ? '0 0 auto' : '1'">
 
-          <template x-if="howToGetThere">
-            <div>
-              <div class="section-label">How to get there</div>
-              <div class="section-text" x-text="howToGetThere"></div>
+            <div class="eyebrow" x-text="'Item ' + (itemIdx + 1) + ' of ' + (entry ? entry.items.length : 0)"></div>
+            <div class="item-title" x-text="item ? item.label : ''"></div>
+
+            <template x-if="howToGetThere">
+              <div>
+                <div class="section-label">How to get there</div>
+                <div class="section-text" x-text="howToGetThere"></div>
+              </div>
+            </template>
+
+            <template x-if="expectedBehavior">
+              <div>
+                <div class="section-label">Expected behavior</div>
+                <div class="section-text" x-text="expectedBehavior"></div>
+              </div>
+            </template>
+
+            <hr class="divider">
+
+            <div class="section-label" style="margin-bottom:0.75rem">Findings</div>
+
+            <div class="findings-grid">
+
+              <span class="finding-badge finding-badge-bug">Bug</span>
+              <textarea
+                class="finding-input"
+                :class="{ 'has-content': (currentFindings.Bug || '').trim() }"
+                rows="3"
+                placeholder="Describe any bugs observed…"
+                x-model="currentFindings.Bug"
+              ></textarea>
+
+              <span class="finding-badge finding-badge-visual">Visual / UX</span>
+              <textarea
+                class="finding-input"
+                :class="{ 'has-content': (currentFindings.Visual || '').trim() }"
+                rows="3"
+                placeholder="Layout, contrast, interaction issues…"
+                x-model="currentFindings.Visual"
+              ></textarea>
+
+              <span class="finding-badge finding-badge-suggestion">Suggestion</span>
+              <textarea
+                class="finding-input"
+                :class="{ 'has-content': (currentFindings.Suggestion || '').trim() }"
+                rows="3"
+                placeholder="Improvements or nice-to-haves…"
+                x-model="currentFindings.Suggestion"
+              ></textarea>
+
+              <span class="finding-badge finding-badge-other">Other</span>
+              <textarea
+                class="finding-input"
+                :class="{ 'has-content': (currentFindings.Other || '').trim() }"
+                rows="3"
+                placeholder="Anything else…"
+                x-model="currentFindings.Other"
+              ></textarea>
+
             </div>
-          </template>
 
-          <template x-if="expectedBehavior">
-            <div>
-              <div class="section-label">Expected behavior</div>
-              <div class="section-text" x-text="expectedBehavior"></div>
+            <div class="action-row">
+              <button class="btn btn-pass" @click="pass()">&#x2713; Working properly &#x2192;</button>
+              <button
+                class="btn btn-primary"
+                :disabled="!hasAnyFinding"
+                @click="markAndNext()"
+              >Mark &amp; next &#x2192;</button>
             </div>
-          </template>
-
-          <hr class="divider">
-
-          <div class="section-label" style="margin-bottom:0.75rem">Findings</div>
-
-          <div class="findings-grid">
-
-            <span
-              class="findings-field-label"
-              :class="{ 'has-content': (currentFindings.Bug || '').trim() }"
-            >Bug</span>
-            <textarea
-              class="finding-input"
-              :class="{ 'has-content': (currentFindings.Bug || '').trim() }"
-              rows="3"
-              placeholder="Describe any bugs observed…"
-              x-model="currentFindings.Bug"
-            ></textarea>
-
-            <span
-              class="findings-field-label"
-              :class="{ 'has-content': (currentFindings.Visual || '').trim() }"
-            >Visual / UX</span>
-            <textarea
-              class="finding-input"
-              :class="{ 'has-content': (currentFindings.Visual || '').trim() }"
-              rows="3"
-              placeholder="Layout, contrast, interaction issues…"
-              x-model="currentFindings.Visual"
-            ></textarea>
-
-            <span
-              class="findings-field-label"
-              :class="{ 'has-content': (currentFindings.Suggestion || '').trim() }"
-            >Suggestion</span>
-            <textarea
-              class="finding-input"
-              :class="{ 'has-content': (currentFindings.Suggestion || '').trim() }"
-              rows="3"
-              placeholder="Improvements or nice-to-haves…"
-              x-model="currentFindings.Suggestion"
-            ></textarea>
-
-            <span
-              class="findings-field-label"
-              :class="{ 'has-content': (currentFindings.Other || '').trim() }"
-            >Other</span>
-            <textarea
-              class="finding-input"
-              :class="{ 'has-content': (currentFindings.Other || '').trim() }"
-              rows="3"
-              placeholder="Anything else…"
-              x-model="currentFindings.Other"
-            ></textarea>
 
           </div>
 
-          <div class="action-row">
-            <button class="btn btn-pass" @click="pass()">&#x2713; Working properly &#x2192;</button>
-            <button
-              class="btn btn-primary"
-              :disabled="!hasAnyFinding"
-              @click="markAndNext()"
-            >Mark &amp; next &#x2192;</button>
-          </div>
+          <!-- Iframe panel (only when appUrl present) -->
+          <template x-if="entry && entry.appUrl">
+            <div class="item-iframe-panel">
+              <div class="iframe-bar">
+                <span class="iframe-url" x-text="iframeSrc"></span>
+                <a class="iframe-open-link" :href="iframeSrc" target="_blank" rel="noopener">&#x2197; Open tab</a>
+              </div>
+              <iframe :src="iframeSrc" style="border:none;width:100%;height:100%;flex:1" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            </div>
+          </template>
 
         </div>
       </template>
@@ -1107,6 +1198,17 @@ function app() {
         });
       });
       return result;
+    },
+
+    // Computed iframe src: appUrl + path extracted from "how to get there" text
+    get iframeSrc() {
+      if (!this.entry || !this.entry.appUrl) return '';
+      const base = this.entry.appUrl.replace(/\/$/, '');
+      const desc = (this.item && this.item.description) ? this.item.description : '';
+      const semiIdx = desc.indexOf(';');
+      const howTo = semiIdx !== -1 ? desc.slice(0, semiIdx) : desc;
+      const pathMatch = howTo.match(new RegExp('\x60(\\/[a-z\\-\\/]+)\x60'));
+      return pathMatch ? base + pathMatch[1] : base;
     },
 
     // Parse description → "how to get there" (before first separator)
