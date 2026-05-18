@@ -84,6 +84,15 @@ function saveFindings(filePath, header, findings, verdict) {
   if (entryStart === -1) throw new Error(`Entry not found: ${header}`);
   const nextMatch = content.indexOf('\n## ', entryStart + 4);
   const entryEnd = nextMatch === -1 ? content.length : nextMatch;
+
+  if (verdict === 'good') {
+    const before = content.slice(0, entryStart).trimEnd();
+    const after = content.slice(entryEnd);
+    const newContent = before ? before + '\n' + after : after.trimStart();
+    fs.writeFileSync(filePath, newContent);
+    return;
+  }
+
   let entry = content.slice(entryStart, entryEnd);
   const pick = (cat) => findings.filter(f => f.category === cat).map(f => `- **[${f.itemLabel}]** ${f.description}`).join('\n') || '-';
   const verdictLine = verdict === 'good'
@@ -232,6 +241,12 @@ function startServer(targetSlug) {
       const ct = r.headers.get('content-type') || '';
       if (ct.includes('text/html')) {
         let html = await r.text();
+        // Inject <base> so relative asset/API paths resolve to the original origin
+        const origin = new URL(url).origin;
+        const baseTag = `<base href="${origin}/">`;
+        html = html.includes('<head>')
+          ? html.replace('<head>', `<head>${baseTag}`)
+          : html.replace('<html', `<head>${baseTag}</head><html`);
         html = html.includes('</body>')
           ? html.replace('</body>', INSPECTOR_SCRIPT + '</body>')
           : html + INSPECTOR_SCRIPT;
@@ -1050,18 +1065,29 @@ const HTML = String.raw`<!DOCTYPE html>
       <template x-if="view === 'saved'">
         <div class="overlay-panel">
           <div class="intro-panel view-wrap">
-            <div class="eyebrow">Done</div>
-            <h2>Findings saved</h2>
-            <p class="meta" style="margin-bottom:1rem">TO_BE_REVIEWED.md updated. Run the command below in Claude Code to generate a fix plan.</p>
-            <div class="cmd-wrap">
-              <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
-              <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
-            </div>
+            <template x-if="lastVerdict === 'good'">
+              <div>
+                <div class="eyebrow">Cleared</div>
+                <h2>Entry removed</h2>
+                <p class="meta" style="margin-bottom:1rem">No issues found — entry deleted from TO_BE_REVIEWED.md.</p>
+              </div>
+            </template>
+            <template x-if="lastVerdict !== 'good'">
+              <div>
+                <div class="eyebrow">Done</div>
+                <h2>Findings saved</h2>
+                <p class="meta" style="margin-bottom:1rem">TO_BE_REVIEWED.md updated. Run the command below in Claude Code to generate a fix plan.</p>
+                <div class="cmd-wrap">
+                  <div class="cmd-text"><span class="cmd-prompt">&#x25b6;</span> /review-queue</div>
+                  <button class="btn-copy-inline" :class="{ copied: copied }" @click="copy('/review-queue')" x-text="copied ? 'Copied!' : 'Copy'"></button>
+                </div>
+              </div>
+            </template>
             <div class="action-row" style="margin-top:1.25rem">
-              <template x-if="entryIdx + 1 < entries.length">
+              <template x-if="entryIdx < entries.length">
                 <button class="btn btn-primary" @click="nextEntry()">Next entry &#x2192;</button>
               </template>
-              <template x-if="entryIdx + 1 >= entries.length">
+              <template x-if="entryIdx >= entries.length">
                 <button class="btn btn-secondary" @click="window.close()">Close</button>
               </template>
             </div>
@@ -1090,6 +1116,7 @@ function app() {
     isLight: false,
     inspected: null,
     inspectorMode: false,
+    lastVerdict: null,
 
     get entry() { return this.entries[this.entryIdx]; },
     get item()  { return this.entry ? this.entry.items[this.itemIdx] : null; },
@@ -1233,20 +1260,20 @@ function app() {
 
     async save() {
       this.findings = this.allFindings;
+      const verdict = this.findings.length > 0 ? 'issues' : 'good';
       await fetch('/api/projects/' + this.slug + '/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          header: this.entry.header,
-          findings: this.findings,
-          verdict: this.findings.length > 0 ? 'issues' : 'good',
-        }),
+        body: JSON.stringify({ header: this.entry.header, findings: this.findings, verdict }),
       });
+      this.lastVerdict = verdict;
+      if (verdict === 'good') this.entries.splice(this.entryIdx, 1);
       this.view = 'saved';
     },
 
     nextEntry() {
-      this.entryIdx++; this.itemIdx = 0; this.findings = [];
+      if (this.lastVerdict !== 'good') this.entryIdx++;
+      this.itemIdx = 0; this.findings = [];
       this.itemFindings = {}; this.itemStates = {}; this.view = 'intro';
     },
 
