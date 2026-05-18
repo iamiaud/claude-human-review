@@ -1,0 +1,19 @@
+{
+  "name": "review-queue",
+  "version": "0.1.0",
+  "description": "Local review UI for TO_BE_REVIEWED.md — step through checklist items, collect findings, write back to markdown.",
+  "bin": {
+    "review-queue": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["review", "claude", "ai-workflow", "developer-tools"],
+  "license": "MIT"
+}
