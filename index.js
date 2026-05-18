@@ -138,14 +138,14 @@ const HTML = String.raw`<!DOCTYPE html>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg:          #080b10;
-    --surface:     #0f1419;
-    --surface2:    #181f2a;
-    --border:      #2d3748;
-    --border2:     #3d4f66;
-    --text:        #f0f4f8;
-    --text-dim:    #94a3b8;
-    --text-faint:  #64748b;
+    --bg:          #020408;
+    --surface:     #0a0f18;
+    --surface2:    #111827;
+    --border:      #1e2d45;
+    --border2:     #2d4263;
+    --text:        #f8fafc;
+    --text-dim:    #a0aec0;
+    --text-faint:  #4a6080;
     --accent:      #2dd4bf;
     --accent2:     #38bdf8;
     --pass:        #4ade80;
@@ -154,18 +154,18 @@ const HTML = String.raw`<!DOCTYPE html>
   }
 
   html.light {
-    --bg:          #f8fafc;
+    --bg:          #f0f4f8;
     --surface:     #ffffff;
-    --surface2:    #f1f5f9;
-    --border:      #cbd5e1;
-    --border2:     #94a3b8;
-    --text:        #0f172a;
-    --text-dim:    #475569;
-    --text-faint:  #94a3b8;
+    --surface2:    #e8edf5;
+    --border:      #b0bdd0;
+    --border2:     #7a93b0;
+    --text:        #0a0f18;
+    --text-dim:    #374151;
+    --text-faint:  #8896a8;
     --accent:      #0d9488;
     --accent2:     #0284c7;
-    --pass:        #16a34a;
-    --issue:       #d97706;
+    --pass:        #15803d;
+    --issue:       #b45309;
     --radius:      5px;
   }
 
@@ -727,6 +727,43 @@ const HTML = String.raw`<!DOCTYPE html>
     border-radius: 2px;
     transition: width 0.35s cubic-bezier(0.4,0,0.2,1);
   }
+
+  /* Theme toggle pill */
+  .theme-pill {
+    flex-shrink: 0;
+    padding: 0.3rem 0.75rem;
+    background: #1e2d45;
+    border: 1px solid #2d4263;
+    border-radius: 20px;
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a0aec0;
+    cursor: pointer;
+    line-height: 1;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    white-space: nowrap;
+  }
+
+  .theme-pill:hover {
+    background: #2d4263;
+    border-color: #3d5580;
+    color: #f8fafc;
+  }
+
+  html.light .theme-pill {
+    background: #e2e8f0;
+    border-color: #cbd5e1;
+    color: #475569;
+  }
+
+  html.light .theme-pill:hover {
+    background: #cbd5e1;
+    border-color: #b0bdd0;
+    color: #0f172a;
+  }
 </style>
 </head>
 <body x-data="app()" x-init="init()">
@@ -747,9 +784,9 @@ const HTML = String.raw`<!DOCTYPE html>
             </div>
             <button
               @click="toggleTheme()"
-              x-text="isLight ? '☀' : '☾'"
-              style="background:none;border:none;color:var(--text-dim);font-size:1rem;cursor:pointer;line-height:1;padding:0 0 0 0.5rem;flex-shrink:0"
+              class="theme-pill"
               :title="isLight ? 'Switch to dark mode' : 'Switch to light mode'"
+              x-text="isLight ? '☾  Night' : '☀  Day'"
             ></button>
           </div>
           <div class="sidebar-entry-title" x-text="entry ? entry.header : ''"></div>
